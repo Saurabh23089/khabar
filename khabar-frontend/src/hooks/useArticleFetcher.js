@@ -18,7 +18,9 @@ export const useArticleFetcher = () => {
         setError("");
 
         try {
-            await axios.post(`${API_BASE_URL}/articles`, { keyword });
+            await axios.post(`${API_BASE_URL}/articles`, null, {
+                params: { keyword }
+            });
 
             const { data } = await axios.get(`${API_BASE_URL}/articles`);
             setArticles(data.data || []);
