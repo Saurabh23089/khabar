@@ -1,17 +1,36 @@
 import { useState } from "react";
 import { useArticleFetcher } from "../hooks/useArticleFetcher";
+import { API_CONFIG, PAGINATION } from '../constants/constant'
+
 
 const Dashboard = () => {
   const [keyword, setKeyword] = useState("");
-  const { fetchArticles, articles, loading, error } = useArticleFetcher();
+  const {
+    fetchArticles,
+    articles,
+    loading,
+    pagination,
+    setPagination,
+  } = useArticleFetcher();
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    fetchArticles(keyword);
+    setPagination(PAGINATION.INITIAL);
+    fetchArticles(keyword, 1, API_CONFIG.DEFAULT_LIMIT);
+  };
+
+  const handlePageChange = (direction) => {
+    const newPage =
+      direction === "next"
+        ? Math.min(pagination.totalPages, pagination.page + 1)
+        : Math.max(1, pagination.page - 1);
+
+    setPagination((prev) => ({ ...prev, page: newPage }));
+    fetchArticles(keyword, newPage, API_CONFIG.DEFAULT_LIMIT, true);
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-white to-gray-100 px-4 py-8">
+    <div className="min-h-screen bg-gray-100 px-4 py-8">
       <h1 className="text-4xl font-extrabold text-center text-blue-800 mb-8">
         📰 News Dashboard
       </h1>
@@ -36,44 +55,67 @@ const Dashboard = () => {
         </button>
       </form>
 
-      {error && <p className="text-red-600 text-center mb-4">{error}</p>}
       {loading && <p className="text-center text-gray-700">Loading...</p>}
 
       {!loading && articles.length > 0 && (
-        <div className="grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {articles.map((article, index) => (
-            <div
-              key={index}
-              className="bg-white rounded-xl shadow hover:shadow-xl transition duration-300 overflow-hidden"
-            >
-              <img
-                src={article.urlToImage}
-                alt={article.title}
-                className="w-full h-52 object-cover"
-              />
-              <div className="p-5">
-                <a
-                  href={article.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xl font-semibold text-blue-700 hover:underline"
-                >
-                  {article.title}
-                </a>
-                <p className="text-gray-700 text-sm mt-2">{article.description}</p>
-                <div className="text-xs text-gray-500 mt-4 flex justify-between items-center">
-                  <span>🗞 {article.source?.name}</span>
-                  <span>{new Date(article.publishedAt).toLocaleDateString()}</span>
+        <>
+          <div className="grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {articles.map((article, index) => (
+              <div
+                key={index}
+                className="bg-white rounded-xl shadow hover:shadow-xl transition duration-300 overflow-hidden"
+              >
+                <img
+                  src={article.urlToImage}
+                  alt={article.title}
+                  className="w-full h-52 object-cover"
+                />
+                <div className="p-5">
+                  <a
+                    href={article.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xl font-semibold text-blue-700 hover:underline"
+                  >
+                    {article.title}
+                  </a>
+                  <p className="text-gray-700 text-sm mt-2">{article.description}</p>
+                  <div className="text-xs text-gray-500 mt-4 flex justify-between items-center">
+                    <span>🗞 {article.source?.name}</span>
+                    <span>{new Date(article.publishedAt).toLocaleDateString()}</span>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+
+          <div className="flex justify-center mt-6 space-x-4">
+            <button
+              onClick={() => handlePageChange("prev")}
+              disabled={pagination.page === 1}
+              className="px-4 py-2 bg-gray-200 rounded disabled:opacity-50"
+            >
+              ⬅ Prev
+            </button>
+
+            <span className="self-center text-gray-700">
+              Page {pagination.page} of {pagination.totalPages}
+            </span>
+
+            <button
+              onClick={() => handlePageChange("next")}
+              disabled={pagination.page === pagination.totalPages}
+              className="px-4 py-2 bg-gray-200 rounded disabled:opacity-50"
+            >
+              Next ➡
+            </button>
+          </div>
+        </>
       )}
 
       {!loading && articles.length === 0 && (
         <p className="text-center text-gray-500 mt-10">
-          No articles yet. Try searching above 👆
+          {"No articles yet. Try searching above 👆"}
         </p>
       )}
     </div>

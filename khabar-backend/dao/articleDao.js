@@ -1,26 +1,22 @@
 const Article = require('../models/article');
 
-async function addArticles(articleData) {
-   try {
-      let savedArticles;
-      await Article.deleteMany({});
-      if (articleData.length > 0) {
-         savedArticles = await Article.insertMany(articleData);
-      }
-      return savedArticles;
-   }
-   catch (error) {
-      throw error;
-   }
-}
+const addArticles = async (articles) => {
+    if (!articles || articles.length === 0) return [];
+    await Article.deleteMany({});
+    return await Article.insertMany(articles);
+};
 
-async function getAllArticles() {
-   try {
-      return Article.find().sort({ created_at: -1 });
-   }
-   catch (error) {
-      throw error;
-   }
-}
+const getAllArticles = async (raw = false) => {
+    if (raw) return await Article.find();
+    return await Article.find().sort({ createdAt: -1 });
+};
 
-module.exports = { addArticles, getAllArticles };
+const getPaginatedArticles = async (skip, limit) => {
+    return await Article.find().sort({ createdAt: -1 }).skip(skip).limit(limit);
+};
+
+module.exports = {
+    addArticles,
+    getAllArticles,
+    getPaginatedArticles
+};

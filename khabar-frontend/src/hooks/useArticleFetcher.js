@@ -1,41 +1,56 @@
 import { useState } from "react";
 import axios from "axios";
+import { API_CONFIG, PAGINATION} from '../constants/constant'
 
 export const useArticleFetcher = () => {
+  const [articles, setArticles] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [pagination, setPagination] = useState(PAGINATION.INITIAL);
 
-    const API_BASE_URL = import.meta.env.VITE_API_URL;
-    const [articles, setArticles] = useState([]);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState("");
+  const fetchArticles = async (keyword, page = 1, limit = API_CONFIG.DEFAULT_LIMIT, skipPost = false) => {
+    if (!keyword.trim()) {
+      setArticles([]);
+      return;
+    }
 
-    const fetchArticles = async (keyword) => {
-        if (!keyword.trim()) {
-            setError("Please enter a keyword.");
-            return;
+    setLoading(true);
+    setArticles([]);
+
+    try {
+      if (!skipPost) {
+        const postRes = await axios.post(`${API_CONFIG.BASE_URL}/articles`, null, {
+          params: { keyword },
+        });
+
+        const newArticles = postRes.data?.data || [];
+
+        if (newArticles.length === 0) {
+          setPagination(PAGINATION.INITIAL);
+          return;
         }
+      }
 
-        setLoading(true);
-        setError("");
+      const { data } = await axios.get(`${API_CONFIG.BASE_URL}/articles`, {
+        params: { page, limit },
+      });
 
-        try {
-            await axios.post(`${API_BASE_URL}/articles`, null, {
-                params: { keyword }
-            });
+      setArticles(data.data || []);
+      setPagination({
+        page: data.page || 1,
+        totalPages: data.totalPages || 1,
+      });
+    } catch (err) {
+      console.error("❌ Fetch failed", err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-            const { data } = await axios.get(`${API_BASE_URL}/articles`);
-            setArticles(data.data || []);
-        } catch (err) {
-            console.error(err);
-            setError("Failed to fetch articles. Please try again.");
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    return {
-        fetchArticles,
-        articles,
-        loading,
-        error,
-    };
+  return {
+    fetchArticles,
+    articles,
+    loading,
+    pagination,
+    setPagination,
+  };
 };
