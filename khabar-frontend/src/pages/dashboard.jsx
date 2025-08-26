@@ -17,7 +17,7 @@ const Dashboard = () => {
       </h1>
 
       <form
-        onSubmit={handleSubmit} 
+        onSubmit={handleSubmit}
         className="max-w-2xl mx-auto flex flex-col sm:flex-row items-center gap-4 mb-10"
       >
         <input
